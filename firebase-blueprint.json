@@ -1,0 +1,318 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized resort owner/admin UID registry.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "Verified Google account email of the resort admin."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Display name of the resort admin."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "admin"],
+          "description": "Assigned administrative role."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["email", "displayName", "role", "createdAt"]
+    },
+    "Room": {
+      "title": "Room",
+      "description": "Public resort suite definition and pricing.",
+      "type": "object",
+      "properties": {
+        "roomNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^[A-Za-z0-9\\-]+$",
+          "description": "Display suite identifier (e.g. 101, 102, 103)."
+        },
+        "roomType": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Category label of the room."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 400,
+          "description": "Guest-facing room description."
+        },
+        "maxGuests": {
+          "type": "integer",
+          "description": "Maximum allowed occupancy (1 to 12)."
+        },
+        "nightlyRate": {
+          "type": "integer",
+          "description": "Base rate per night in INR (500 to 500000)."
+        },
+        "amenities": {
+          "type": "array",
+          "description": "Bounded list of up to 12 amenity labels."
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Relative or HTTPS image asset URL."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether the room participates in public availability and auto-allocation."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the room record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the room record was last updated."
+        }
+      },
+      "required": [
+        "roomNumber",
+        "roomType",
+        "description",
+        "maxGuests",
+        "nightlyRate",
+        "amenities",
+        "imageUrl",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RoomLock": {
+      "title": "RoomLock",
+      "description": "Non-PII per-room-per-night occupancy lock ensuring atomic double-booking prevention.",
+      "type": "object",
+      "properties": {
+        "roomId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Document ID of the locked room."
+        },
+        "roomNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^[A-Za-z0-9\\-]+$",
+          "description": "Room number label."
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Occupied night date in YYYY-MM-DD format."
+        },
+        "bookingId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 120,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owning booking document ID."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["CONFIRMED"],
+          "description": "Lock status (deleted upon booking cancellation)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the lock was created."
+        }
+      },
+      "required": ["roomId", "roomNumber", "date", "bookingId", "status", "createdAt"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Guest reservation record containing PII; create-only for public guests and read/update-only for resort owners.",
+      "type": "object",
+      "properties": {
+        "bookingReference": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 40,
+          "pattern": "^RES-\\d{4}-[A-Z0-9]{4,12}$",
+          "description": "Human-readable booking confirmation code."
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 120,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Client-generated idempotency token matching document ID."
+        },
+        "guestName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Primary guest full name."
+        },
+        "mobileNumber": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20,
+          "pattern": "^\\+?[\\d\\s\\-()]{8,20}$",
+          "description": "Primary guest contact number."
+        },
+        "checkinDate": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Inclusive check-in date (YYYY-MM-DD)."
+        },
+        "checkoutDate": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Exclusive checkout date (YYYY-MM-DD)."
+        },
+        "roomsRequired": {
+          "type": "integer",
+          "description": "Number of rooms requested (1 to 50)."
+        },
+        "allocatedRoomIds": {
+          "type": "array",
+          "description": "Assigned room document IDs (1 to 20)."
+        },
+        "allocatedRooms": {
+          "type": "array",
+          "description": "Assigned room number labels (1 to 20)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["CONFIRMED", "CANCELLED", "COMPLETED"],
+          "description": "Booking lifecycle status."
+        },
+        "consentAccepted": {
+          "type": "boolean",
+          "description": "Explicit guest consent for private ID proof storage."
+        },
+        "documentFilename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Sanitized original filename of the uploaded ID proof."
+        },
+        "documentMimeType": {
+          "type": "string",
+          "enum": ["image/jpeg", "image/png", "image/webp"],
+          "description": "Verified MIME type of the uploaded ID proof."
+        },
+        "documentFileSize": {
+          "type": "integer",
+          "description": "Compressed byte size of the ID proof image."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when booking was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when booking was last updated."
+        }
+      },
+      "required": [
+        "bookingReference",
+        "idempotencyKey",
+        "guestName",
+        "mobileNumber",
+        "checkinDate",
+        "checkoutDate",
+        "roomsRequired",
+        "allocatedRoomIds",
+        "allocatedRooms",
+        "status",
+        "consentAccepted",
+        "documentFilename",
+        "documentMimeType",
+        "documentFileSize",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GuestDocument": {
+      "title": "GuestDocument",
+      "description": "Private guest ID proof payload; strictly owner-read-only.",
+      "type": "object",
+      "properties": {
+        "bookingId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 120,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Matching booking document ID."
+        },
+        "originalFilename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Sanitized original filename."
+        },
+        "mimeType": {
+          "type": "string",
+          "enum": ["image/jpeg", "image/png", "image/webp"],
+          "description": "Validated image MIME type."
+        },
+        "fileSize": {
+          "type": "integer",
+          "description": "Compressed image size in bytes (1 to 750000)."
+        },
+        "dataUrl": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 980000,
+          "description": "Base64 data URL stored privately inside the document (under 1 MiB limit)."
+        },
+        "uploadedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when uploaded."
+        }
+      },
+      "required": ["bookingId", "originalFilename", "mimeType", "fileSize", "dataUrl", "uploadedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Authorized resort admin/owner accounts."
+    },
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/Room" },
+      "description": "Public resort suite catalog."
+    },
+    "/roomLocks/{lockId}": {
+      "schema": { "$ref": "#/entities/RoomLock" },
+      "description": "Per-room-per-night occupancy locks (zero PII) used inside Firestore transactions."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Guest reservations containing PII; owner-only read and status updates."
+    },
+    "/guestDocuments/{bookingId}": {
+      "schema": { "$ref": "#/entities/GuestDocument" },
+      "description": "Private guest ID proof images; owner-only read."
+    }
+  }
+}

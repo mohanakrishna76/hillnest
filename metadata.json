@@ -1,0 +1,8 @@
+{
+  "name": "Remix Hill Nest Resort",
+  "description": "QR-based guest registration, automatic room allocation, and owner booking management system for Hill Nest Resort.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
